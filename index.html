@@ -831,6 +831,18 @@
                     provOptions += `<option value="${item.proveedor}" selected>${item.proveedor}</option>`;
                 }
 
+                let deptOptions = `<option value="">Sin departamento</option>`;
+                let foundDept = false;
+                departamentos.forEach(d => {
+                    const isSelected = item.departamento === d.nombre;
+                    if (isSelected) foundDept = true;
+                    deptOptions += `<option value="${d.nombre}" ${isSelected ? 'selected' : ''}>${d.nombre}</option>`;
+                });
+
+                if (item.departamento && !foundDept) {
+                    deptOptions += `<option value="${item.departamento}" selected>${item.departamento}</option>`;
+                }
+
                 const rowHtmlMobile = `
                     <div id="item-mobile-${item.id}" class="p-4 border-b border-slate-100 flex items-center gap-4 transition-colors duration-300">
                         <div class="bg-slate-100 text-slate-500 rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm shrink-0">${index + 1}</div>
@@ -852,7 +864,14 @@
                                         ${provOptions}
                                     </select>
                                 </div>
-                                ${item.departamento ? `<p class="text-slate-500 text-xs flex items-center gap-1 py-1"><i data-lucide="layers" class="w-3 h-3"></i> ${item.departamento}</p>` : ''}
+                                <div class="relative inline-flex items-center gap-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded text-slate-500 text-xs font-medium transition-colors cursor-pointer group">
+                                    <i data-lucide="layers" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                                    <span class="truncate max-w-[110px]">${item.departamento || 'Sin departamento'}</span>
+                                    <i data-lucide="pencil" class="w-3 h-3 text-slate-400 group-hover:text-teal-500 transition-colors shrink-0"></i>
+                                    <select onchange="window.changeItemDepartamento('${item.id}', this.value)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" title="Cambiar departamento">
+                                        ${deptOptions}
+                                    </select>
+                                </div>
                             </div>
                             <div class="flex items-center gap-2 mt-2">
                                 <select onchange="window.changeItemStatus('${item.id}', this.value)" class="text-xs font-bold rounded px-2 py-1 border outline-none cursor-pointer ${statusColor}" title="${dateString ? 'Actualizado: ' + dateString : ''}">
@@ -886,7 +905,14 @@
                             </div>
                         </td>
                         <td class="p-4 text-slate-500 text-sm">
-                            ${item.departamento ? `<span class="inline-flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded text-slate-600 font-medium"><i data-lucide="layers" class="w-3 h-3"></i> ${item.departamento}</span>` : '-'}
+                            <div class="relative inline-flex items-center gap-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded text-slate-600 font-medium transition-colors cursor-pointer group">
+                                <i data-lucide="layers" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                                <span class="truncate max-w-[120px]">${item.departamento || 'Sin departamento'}</span>
+                                <i data-lucide="pencil" class="w-3 h-3 text-slate-400 group-hover:text-teal-500 transition-colors shrink-0"></i>
+                                <select onchange="window.changeItemDepartamento('${item.id}', this.value)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" title="Cambiar departamento">
+                                    ${deptOptions}
+                                </select>
+                            </div>
                         </td>
                         <td class="p-4 text-center">
                             <input type="number" onchange="window.changeItemQuantity('${item.id}', this.value)" value="${item.cantidad}" min="1" class="w-16 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded px-2 py-1 text-center font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 transition-colors" title="Editar cantidad">
@@ -970,6 +996,21 @@
                     showError("Permiso denegado: Debes actualizar las Reglas en Firebase.");
                 } else {
                     showError("No se pudo actualizar el proveedor. Verifica tu conexión.");
+                }
+            }
+        };
+
+        window.changeItemDepartamento = async (id, newDepartamento) => {
+            if (!currentUser) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'pedidos_pendientes', id);
+                await updateDoc(docRef, { departamento: newDepartamento });
+            } catch (err) {
+                console.error("Error al actualizar departamento:", err);
+                if (err.code === 'permission-denied') {
+                    showError("Permiso denegado: Debes actualizar las Reglas en Firebase.");
+                } else {
+                    showError("No se pudo actualizar el departamento. Verifica tu conexión.");
                 }
             }
         };
