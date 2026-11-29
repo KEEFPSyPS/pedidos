@@ -486,6 +486,12 @@
         const db = getFirestore(app);
         const appId = 'refaccionaria-app';
 
+        // 📁 Ruta de datos COMPARTIDA (independiente del UID del usuario).
+        // Antes: artifacts/{appId}/users/{uid}/{coleccion}
+        // Ahora: artifacts/{appId}/data/main/{coleccion}
+        const dataCol = (nombre) => collection(db, 'artifacts', appId, 'data', 'main', nombre);
+        const dataDoc = (nombre, id) => doc(db, 'artifacts', appId, 'data', 'main', nombre, id);
+
         // Variables de estado global
         let currentUser = null;
         let items = [];
@@ -955,7 +961,7 @@
             }
 
             try {
-                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'pedidos_pendientes', id);
+                const docRef = dataDoc('pedidos_pendientes', id);
                 await updateDoc(docRef, { cantidad: newQty });
             } catch (err) {
                 console.error("Error al actualizar:", err);
@@ -970,7 +976,7 @@
         window.changeItemStatus = async (id, newStatus) => {
             if (!currentUser) return;
             try {
-                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'pedidos_pendientes', id);
+                const docRef = dataDoc('pedidos_pendientes', id);
                 await updateDoc(docRef, { 
                     estado: newStatus,
                     estadoTimestamp: Date.now()
@@ -988,7 +994,7 @@
         window.changeItemProveedor = async (id, newProveedor) => {
             if (!currentUser) return;
             try {
-                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'pedidos_pendientes', id);
+                const docRef = dataDoc('pedidos_pendientes', id);
                 await updateDoc(docRef, { proveedor: newProveedor });
             } catch (err) {
                 console.error("Error al actualizar proveedor:", err);
@@ -1003,7 +1009,7 @@
         window.changeItemDepartamento = async (id, newDepartamento) => {
             if (!currentUser) return;
             try {
-                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'pedidos_pendientes', id);
+                const docRef = dataDoc('pedidos_pendientes', id);
                 await updateDoc(docRef, { departamento: newDepartamento });
             } catch (err) {
                 console.error("Error al actualizar departamento:", err);
@@ -1018,7 +1024,7 @@
         window.deleteItem = async (id) => {
             if (!currentUser) return;
             try {
-                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'pedidos_pendientes', id);
+                const docRef = dataDoc('pedidos_pendientes', id);
                 await deleteDoc(docRef);
             } catch (err) {
                 showError("No se pudo eliminar el artículo.");
@@ -1030,7 +1036,7 @@
             if (!currentUser) return;
             if (!confirm("¿Seguro que deseas eliminar este proveedor?")) return;
             try {
-                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'proveedores', id);
+                const docRef = dataDoc('proveedores', id);
                 await deleteDoc(docRef);
             } catch (err) {
                 showError("No se pudo eliminar el proveedor.");
@@ -1053,7 +1059,7 @@
                     return;
                 }
                 modalProveedores.classList.add('hidden');
-                const ref = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'proveedores');
+                const ref = dataCol('proveedores');
                 await addDoc(ref, { nombre: nombre, timestamp: Date.now() });
             } catch (err) {
                 input.value = nombre;
@@ -1070,7 +1076,7 @@
             if (!currentUser) return;
             if (!confirm("¿Seguro que deseas eliminar este departamento?")) return;
             try {
-                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'departamentos', id);
+                const docRef = dataDoc('departamentos', id);
                 await deleteDoc(docRef);
             } catch (err) {
                 showError("No se pudo eliminar el departamento.");
@@ -1093,7 +1099,7 @@
                     return;
                 }
                 modalDepartamentos.classList.add('hidden');
-                const ref = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'departamentos');
+                const ref = dataCol('departamentos');
                 await addDoc(ref, { nombre: nombre, timestamp: Date.now() });
             } catch (err) {
                 input.value = nombre;
@@ -1139,7 +1145,7 @@
                     highlightItem(itemExistente.id);
                 } else {
                     // Si no existe, creamos un documento nuevo
-                    const pedidosRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'pedidos_pendientes');
+                    const pedidosRef = dataCol('pedidos_pendientes');
                     await addDoc(pedidosRef, {
                         codigo: nuevoCodigo,
                         descripcion: nuevaDescripcion,
@@ -1297,7 +1303,8 @@
             if (user) {
                 document.getElementById('login-screen').classList.add('hidden');
 
-                const pedidosRef = collection(db, 'artifacts', appId, 'users', user.uid, 'pedidos_pendientes');
+                // Los datos viven en una ruta compartida: ya NO dependen de user.uid
+                const pedidosRef = dataCol('pedidos_pendientes');
                 unsubscribePedidos = onSnapshot(pedidosRef, (snapshot) => {
                     items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                     items.sort((a, b) => a.timestamp - b.timestamp);
@@ -1311,7 +1318,7 @@
                     setConnectionStatus('offline');
                 });
 
-                const provRef = collection(db, 'artifacts', appId, 'users', user.uid, 'proveedores');
+                const provRef = dataCol('proveedores');
                 unsubscribeProveedores = onSnapshot(provRef, (snapshot) => {
                     proveedores = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                     proveedores.sort((a, b) => a.nombre.localeCompare(b.nombre));
@@ -1319,7 +1326,7 @@
                 renderItems(); // Refresca la tabla para inyectar los proveedores en el menú desplegable
                 });
 
-                const deptRef = collection(db, 'artifacts', appId, 'users', user.uid, 'departamentos');
+                const deptRef = dataCol('departamentos');
                 unsubscribeDepartamentos = onSnapshot(deptRef, (snapshot) => {
                     departamentos = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                     departamentos.sort((a, b) => a.nombre.localeCompare(b.nombre));
