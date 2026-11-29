@@ -1,12 +1,12 @@
 /* ============================================================
-   Pedidos HEPA - Service Worker v3.0
+   Pedidos HEPA - Service Worker v4.0
    Estrategia: Cache-First con Network-Fallback + Stale-While-Revalidate
    ============================================================ */
 
-const CACHE_NAME = 'pedidos-hepa-cache-v3';
-const DYNAMIC_CACHE_NAME = 'pedidos-hepa-dynamic-v3';
-const STATIC_ASSETS_CACHE = 'pedidos-hepa-static-v3';
-const FIREBASE_CACHE = 'pedidos-hepa-firebase-v3';
+const CACHE_NAME = 'pedidos-hepa-cache-v4';
+const DYNAMIC_CACHE_NAME = 'pedidos-hepa-dynamic-v4';
+const STATIC_ASSETS_CACHE = 'pedidos-hepa-static-v4';
+const FIREBASE_CACHE = 'pedidos-hepa-firebase-v4';
 
 const STATIC_ASSETS = [
   '/',
@@ -421,4 +421,4 @@ self.addEventListener('offline', () => {
   });
 });
 
-console.log('[SW] Service Worker Pedidos HEPA v3.0 cargado y listo');
+console.log('[SW] Service Worker Pedidos HEPA v4.0 cargado y listo');
