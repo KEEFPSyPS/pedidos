@@ -1,0 +1,79 @@
+rules_version = '2';
+
+// ============================================================
+// Pedidos HEPA — Reglas de Firestore
+// Proyecto: dblistapedidos
+// Ruta de datos compartida: artifacts/{appId}/data/main/{coleccion}/{docId}
+//
+// ⚠️ IMPORTANTE: esta copia del repositorio lleva SOLO PLACEHOLDERS.
+//    El repo es público: nunca debe contener correos reales.
+//    Los correos reales se colocan directamente en la consola de Firebase.
+//
+// CASOS SUGERIDOS PARA EL SIMULADOR (Rules Playground):
+//   1) get   artifacts/refaccionaria-app/data/main/pedidos_pendientes/prueba
+//      Autenticado + claim email = correo permitido  -> PERMITIDO
+//   2) get   artifacts/refaccionaria-app/data/main/pedidos_pendientes/prueba
+//      Autenticado + claim email = otro@correo.com   -> DENEGADO
+//   3) get   artifacts/refaccionaria-app/data/main/clientes/prueba
+//      Autenticado + correo permitido                -> DENEGADO (colección no listada)
+//   4) get   artifacts/refaccionaria-app/data/main/pedidos_pendientes/prueba
+//      Sin autenticar                                -> DENEGADO
+//   5) create artifacts/refaccionaria-app/data/main/proveedores/prueba
+//      Autenticado + correo permitido + datos abajo  -> PERMITIDO
+//      { "nombre": "Proveedor de prueba", "timestamp": 1700000000000 }
+// ============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------------------------------
+    // Ruta de datos compartida (NUEVA)
+    // artifacts/refaccionaria-app/data/main/{coleccion}/{docId}
+    // --------------------------------------------------------
+    match /artifacts/{appId}/data/main/{coleccion}/{docId} {
+
+      // Correos autorizados. Reemplaza los placeholders en la consola.
+      function correoPermitido() {
+        return request.auth != null
+          && request.auth.token.email in [
+            'CORREO_1@ejemplo.com',
+            'CORREO_2@ejemplo.com'
+          ];
+      }
+
+      // Únicas colecciones válidas bajo data/main
+      function coleccionValida() {
+        return coleccion in [
+          'pedidos_pendientes',
+          'proveedores',
+          'departamentos'
+        ];
+      }
+
+      // Solo el appId de la aplicación
+      function appIdValido() {
+        return appId == 'refaccionaria-app';
+      }
+
+      allow read, write: if appIdValido() && coleccionValida() && correoPermitido();
+    }
+
+    // --------------------------------------------------------
+    // >>> BLOQUE TRANSITORIO — ELIMINAR tras migrar y verificar <<<
+    // Regla anterior basada en el UID del usuario. Se mantiene para que
+    // los clientes con el index.html v3 en caché (Service Worker) sigan
+    // funcionando mientras se actualizan a la versión nueva.
+    // --------------------------------------------------------
+    match /artifacts/{appId}/users/{userId}/{collection}/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    // >>> FIN DEL BLOQUE TRANSITORIO <<<
+
+    // --------------------------------------------------------
+    // Todo lo demás queda DENEGADO por defecto
+    // --------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
