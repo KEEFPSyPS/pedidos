@@ -9,10 +9,10 @@ const STATIC_ASSETS_CACHE = 'pedidos-hepa-static-v4';
 const FIREBASE_CACHE = 'pedidos-hepa-firebase-v4';
 
 const STATIC_ASSETS = [
-  '/',
-  'index.html',
-  'img/Logo_HEPA.png',
-  'img/hapa_512.png'
+  './',
+  './index.html',
+  './img/Logo_HEPA.png',
+  './img/hapa_512.png'
 ];
 
 const FIREBASE_URLS = [
